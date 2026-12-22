@@ -157,6 +157,15 @@ Once you have compiled a list of all languages used in your enterprise, identify
 
 With these insights, you can now determine which actions or workflows will have the greatest impact across your teams. This understanding will guide you in prioritizing the development and centralization of workflows that will benefit the largest number of teams, ensuring that your efforts are focused on the most critical areas.
 
+When deciding how to package these resources, consider the level of reuse you need:
+
+- **Reusable workflows** share complete workflows, including multiple jobs, across repositories
+- **Composite actions** combine steps that teams can call within a job
+- **YAML anchors and aliases** reduce repetition within a single workflow file, but do not share configuration across files. These are available on GitHub Enterprise Cloud; check support for your GitHub Enterprise Server version
+- **Workflow templates** provide starting points that teams can customize; changes to a template do not update workflows created from it
+
+On GitHub Enterprise Cloud, you can connect up to 10 workflow levels, including the caller, and call up to 50 unique reusable workflows from a single workflow file, including nested calls. GitHub Enterprise Server 3.22 supports four levels and 20 unique reusable workflows; check the documentation for your version when planning your design. For more information, see [Reusing workflow configurations](https://docs.github.com/enterprise-cloud@latest/actions/reference/workflows-and-actions/reusing-workflow-configurations) and the [GitHub Enterprise Server reference](https://docs.github.com/enterprise-server@3.22/actions/reference/workflows-and-actions/reusing-workflow-configurations).
+
 ### 2. Create a dedicated GitHub organization to host shared workflows and actions
 
 Establishing a dedicated GitHub organization for shared workflows and actions provides a centralized location for teams to discover, contribute, and manage reusable resources. This organization acts as a hub for collaboration and ensures that workflows and actions are easily accessible to all teams.
@@ -168,7 +177,7 @@ Establishing a dedicated GitHub organization for shared workflows and actions pr
    - Configure appropriate organization settings, including security features like 2FA requirements
    - Define an organizational README.md that explains the purpose and how to navigate the resources
 
-2. **Repository Structure**
+1. **Repository Structure**
    - Create repositories based on functional categories:
      - `security-workflows`: For security scanning, vulnerability assessments, and compliance checks
      - `deployment-workflows`: For various deployment patterns (Kubernetes, cloud providers, etc.)
@@ -176,7 +185,7 @@ Establishing a dedicated GitHub organization for shared workflows and actions pr
      - `testing-workflows`: For unit, integration, and end-to-end testing workflows
      - `utility-actions`: For reusable utility actions that can be composed into larger workflows
 
-3. **Governance and Access Control**
+1. **Governance and Access Control**
    - Create dedicated teams with appropriate permissions:
      - `actions-admins`: Organization administrators who manage settings and permissions
      - `actions-maintainers`: Contributors who can approve PRs and manage repositories
@@ -184,49 +193,52 @@ Establishing a dedicated GitHub organization for shared workflows and actions pr
      - `actions-users`: Read-only access for teams that only need to use the workflows
 
    {{< callout type="note" >}}
-   For most organizations, the `actions-users` team may be unnecessary since GitHub Actions composite actions and reusable workflows only need to be visible (internal or public) to be consumed. If your repositories are set to "internal" visibility, any authenticated user in your enterprise can already use these workflows without needing explicit team membership. Consider this team only if you need to provide access to private repositories or track usage more granularly.
+   For most organizations, the `actions-users` team may be unnecessary for internal repositories, since enterprise members can already read them. Access to run an action or reusable workflow across repositories is configured separately through the source repository's GitHub Actions settings. Consider this team if you need to provide direct access to private repositories or track membership.
    {{< /callout >}}
 
-4. **Infrastructure and CI/CD Setup**
+   Configure the **Access** setting in each internal or private source repository to allow workflows in the appropriate repositories to use its actions and reusable workflows. Internal sources can be used by internal or private repositories; private sources can be used only by private repositories. Also check the consuming repository's Actions permissions and any organization or enterprise policies. For details and considerations for outside collaborators, see [Sharing actions and workflows with your enterprise](https://docs.github.com/enterprise-cloud@latest/actions/how-tos/reuse-automations/share-with-your-enterprise).
 
-- Set up branch rulesets to enforce code review and CI checks
-  {{< callout type="info" >}}
-  GitHub branch rulesets provide more flexible and powerful options for protecting branches than the legacy branch protection rules. For detailed implementation instructions, refer to the [GitHub documentation on branch rulesets](https://docs.github.com/enterprise-cloud@latest/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets).
-  {{< /callout >}}
-  Key ruleset configurations to consider:
-  - Require status checks to pass before merging
-  - Require pull request reviews before merging
-  - Require signed commits
-  - Block force pushes
-  - Restrict who can delete the branch
-  - Require reviews from code owners
+   When limiting which actions and reusable workflows teams can use, review the policy in each consuming organization. Enterprise-owned actions and workflows are allowed under the enterprise-only option; for other sources, allow specific repositories or patterns as needed. On GitHub Enterprise Cloud, you can also block specific patterns using `!` and require actions to be pinned to full-length commit SHAs. A reusable workflow can still be referenced by a tag under the SHA-pinning policy, so consider pinning it separately. See [Disabling or limiting GitHub Actions for your organization](https://docs.github.com/enterprise-cloud@latest/organizations/managing-organization-settings/disabling-or-limiting-github-actions-for-your-organization) and [Securing GitHub Actions workflows](../../application-security/recommendations/actions-security).
 
-- Implement CODEOWNERS files to ensure the right experts review changes:
+1. **Infrastructure and CI/CD Setup**
 
-  ```plaintext
-  # Example CODEOWNERS file
-  /security-workflows/ @security-team
-  /deployment-workflows/ @platform-team
-  /build-workflows/java/ @java-team
-  ```
+   - Set up branch rulesets to enforce code review and CI checks
 
-- Enable Dependabot for dependency management with appropriate configurations:
+     {{< callout type="info" >}}
+     GitHub branch rulesets provide more flexible and powerful options for protecting branches than the legacy branch protection rules. For detailed implementation instructions, refer to the [GitHub documentation on branch rulesets](https://docs.github.com/enterprise-cloud@latest/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets).
+     {{< /callout >}}
+     Key ruleset configurations to consider:
+     - Require status checks to pass before merging
+     - Require pull request reviews before merging
+     - Require signed commits
+     - Block force pushes
+     - Restrict who can delete the branch
+     - Require reviews from code owners
 
-  ```yaml
-  # Example dependabot.yml
-  version: 2
-  updates:
-    - package-ecosystem: 'github-actions'
-      directory: '/'
-      schedule:
-        interval: 'weekly'
-      assignees:
-        - 'security-team'
-  ```
+   - Implement CODEOWNERS files to ensure the right experts review changes:
 
-  {{< callout type="info" >}}
-  For a complete reference on Dependabot configuration options, including advanced settings like version constraints, commit message formatting, and custom labels, refer to the [GitHub Dependabot configuration documentation](https://docs.github.com/enterprise-cloud@latest/code-security/reference/supply-chain-security/dependabot-options-reference).
-  {{< /callout >}}
+     ```plaintext
+     # Example CODEOWNERS file in the security-workflows repository
+     /.github/workflows/ @acme-shared-actions/security-team
+     ```
+
+   - Enable Dependabot for dependency management with appropriate configurations:
+
+     ```yaml
+     # Example dependabot.yml
+     version: 2
+     updates:
+       - package-ecosystem: 'github-actions'
+         directory: '/'
+         schedule:
+           interval: 'weekly'
+     ```
+
+     {{< callout type="info" >}}
+     For a complete reference on Dependabot configuration options, including advanced settings like version constraints, commit message formatting, and custom labels, refer to the [GitHub Dependabot configuration documentation](https://docs.github.com/enterprise-cloud@latest/code-security/reference/supply-chain-security/dependabot-options-reference).
+     {{< /callout >}}
+
+   - Consider workflow dependency lockfiles to keep action dependencies consistent. On GitHub Enterprise Cloud, a lockfile records the commits used by actions, including transitive action dependencies. Before enabling the **Require lockfile** policy, onboard the targeted workflows in consuming repositories and the reusable workflows in their source repositories. Otherwise, a calling workflow can be blocked even if its own repository has a lockfile. Lockfiles do not pin job-level reusable workflow calls, so reference those workflows by a full commit SHA. See [Workflow dependency lockfiles](https://docs.github.com/enterprise-cloud@latest/actions/concepts/security/workflow-dependency-lockfiles) and [Securing GitHub Actions workflows](../../application-security/recommendations/actions-security#use-workflow-lockfiles).
 
 1. **Discoverability Features**
    - Create an index repository that catalogs all available workflows and actions
@@ -278,6 +290,7 @@ A comprehensive documentation template should include the following key sections
      - Consider whether related workflows should be versioned together or separately
      - When workflows are tightly coupled or frequently used together, coordinating their releases can simplify version management for consumers
      - Separate versioning provides more flexibility but requires careful tracking of compatibility between interrelated workflows
+     - Consider [immutable releases](https://docs.github.com/enterprise-cloud@latest/actions/how-tos/create-and-publish-actions/using-immutable-releases-and-tags-to-manage-your-actions-releases) for shared actions so a published release's assets and tag cannot be changed; keep a separate major-version tag if you want to move it to newer compatible releases. Check support for your GitHub Enterprise Server version
    - Deprecation process and timeline
    - Maintenance responsibilities and SLAs
 
@@ -320,9 +333,11 @@ Standardize prefixes to indicate the primary function:
 
 Include version indicators in references to support multiple concurrent versions:
 
-- Tag-based references: `organization/repository/workflow.yml@v1.2.3`
-- Major version references: `organization/repository/workflow.yml@v1`
-- SHA-based references for immutable links: `organization/repository/workflow.yml@5f41d5`
+- Tag-based references: `organization/repository/.github/workflows/workflow.yml@v1.2.3`
+- Major version references: `organization/repository/.github/workflows/workflow.yml@v1`
+- SHA-based references for immutable links: `organization/repository/.github/workflows/workflow.yml@<full-commit-sha>`
+
+Replace `<full-commit-sha>` with the full SHA of a reviewed commit. Unlike a moving major-version tag, a SHA stays on the selected version until the reference is updated. Dependabot can help propose version updates for supported references. For actions, an enforced SHA-pinning policy requires a full SHA unless the workflow is covered by a lockfile; it does not require reusable workflow references to use a SHA.
 
 #### Naming Best Practices
 
@@ -340,17 +355,19 @@ Include version indicators in references to support multiple concurrent versions
 
 ```plaintext
 Repository: security-workflows
-  ├── sec-scan-dependencies.yml    # Generic dependency scanning
-  ├── sec-scan-dependencies-npm.yml # NPM-specific dependency scanning
-  ├── sec-scan-sast-java.yml      # Java static analysis
-  ├── sec-scan-sast-dotnet.yml    # .NET static analysis
-  └── sec-compliance-report.yml   # Generic compliance reporting
+  └── .github/workflows/
+      ├── sec-scan-dependencies.yml     # Generic dependency scanning
+      ├── sec-scan-dependencies-npm.yml # NPM-specific dependency scanning
+      ├── sec-scan-sast-java.yml        # Java static analysis
+      ├── sec-scan-sast-dotnet.yml      # .NET static analysis
+      └── sec-compliance-report.yml     # Generic compliance reporting
 
 Repository: deployment-workflows
-  ├── deploy-app-azure-web.yml    # Azure Web App deployment
-  ├── deploy-app-aws-ecs.yml      # AWS ECS deployment
-  ├── deploy-app-gcp-cloudrun.yml # GCP Cloud Run deployment
-  └── deploy-static-gh-pages.yml  # GitHub Pages deployment
+  └── .github/workflows/
+      ├── deploy-app-azure-web.yml    # Azure Web App deployment
+      ├── deploy-app-aws-ecs.yml      # AWS ECS deployment
+      ├── deploy-app-gcp-cloudrun.yml # GCP Cloud Run deployment
+      └── deploy-static-gh-pages.yml  # GitHub Pages deployment
 ```
 
 By implementing these standardized naming conventions, you make it significantly easier for teams to discover, understand, and appropriately use shared resources, increasing adoption and consistency across your organization.
@@ -368,8 +385,10 @@ To maximize the adoption of centralized workflows / actions, it is essential to 
 
 2. **Quick Start Templates**
    - Create repository templates that already include references to common workflows
-   - Provide ".github" directory templates that teams can copy into their repositories
+   - Create organization workflow templates in the `workflow-templates` directory of each consuming organization's `.github` repository, with a matching `.properties.json` metadata file
    - Include example configuration files with inline documentation
+
+   On GitHub Enterprise Cloud, an internal `.github` repository can provide templates to internal and private repositories, while a private `.github` repository can provide them to private repositories. Grant users or teams read access to a non-public `.github` repository so they can use its templates. Public workflow templates are not available for enterprises using Enterprise Managed Users, so use an internal or private `.github` repository instead. For GitHub Enterprise Server 3.22, the documentation specifies a public `.github` repository; check the requirements for your version. See [Creating workflow templates for your organization](https://docs.github.com/enterprise-cloud@latest/actions/how-tos/reuse-automations/create-workflow-templates).
 
 3. **Reference Examples**
 
@@ -413,9 +432,11 @@ To maximize the adoption of centralized workflows / actions, it is essential to 
 #### Adoption Metrics and Incentives
 
 1. **Usage Tracking**
-   - Implement telemetry in shared workflows to track usage patterns
-   - Create dashboards showing adoption rates across teams
+   - Use GitHub Actions usage and performance metrics in the consuming organization's **Insights** to understand workflow usage, run times, and failures on GitHub Enterprise Cloud
+   - Use the [audit log and REST API](https://docs.github.com/enterprise-cloud@latest/actions/how-tos/reuse-automations/reuse-workflows#monitoring-which-workflows-are-being-used) to identify reusable workflows used by caller repositories, then create dashboards showing adoption rates across teams
    - Use metrics to identify teams that may need additional support
+
+   For additional visibility on GitHub Enterprise Cloud, a reusable workflow can use the `job.workflow_ref`, `job.workflow_sha`, `job.workflow_repository`, and `job.workflow_file_path` context properties to identify the workflow defining a running job. These properties are not available on GitHub Enterprise Server. See the [job context](https://docs.github.com/enterprise-cloud@latest/actions/reference/workflows-and-actions/contexts#job-context).
 
 2. **Recognition System**
    - Highlight teams with high adoption rates in company communications
@@ -452,7 +473,7 @@ Focus on collecting and analyzing these key metrics:
    - Track workflow runs by repository and team
    - Measure adoption rates across the organization
    - Identify usage patterns and trends over time
-   - Monitor performance metrics like execution time and success rates
+   - Monitor performance metrics like execution time and failure rates using [GitHub Actions metrics](https://docs.github.com/enterprise-cloud@latest/actions/how-tos/administer/view-metrics) where available
 
 2. **Quality Indicators**
    - Track issues reported against shared workflows
@@ -566,7 +587,7 @@ Consider these progressive implementation approaches:
    - Team-specific optimizations → More federated
    - Consider a hub-and-spoke model where central templates can be extended
 
-priate mitigation strategies, you can maximize the benefits of centralized workflows while minimizing potential drawbacks.
+By applying appropriate mitigation strategies, you can maximize the benefits of centralized workflows while minimizing potential drawbacks.
 
 ## Seeking further assistance
 
@@ -581,3 +602,5 @@ priate mitigation strategies, you can maximize the benefits of centralized workf
 - [GitHub Actions: Reusing workflows](https://docs.github.com/enterprise-cloud@latest/actions/how-tos/reuse-automations/reuse-workflows) - Official documentation on workflow reusability
 - [Creating a composite action](https://docs.github.com/enterprise-cloud@latest/actions/tutorials/create-actions/create-a-composite-action) - Guide on building composite actions
 - [Secure use reference for GitHub Actions](https://docs.github.com/enterprise-cloud@latest/actions/reference/security/secure-use) - Essential security considerations
+- [Workflow dependency lockfiles](https://docs.github.com/enterprise-cloud@latest/actions/concepts/security/workflow-dependency-lockfiles) - Guidance for locking action dependencies
+- [Viewing GitHub Actions metrics](https://docs.github.com/enterprise-cloud@latest/actions/how-tos/administer/view-metrics) - Usage and performance metrics for organizations and repositories
