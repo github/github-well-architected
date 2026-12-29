@@ -27,6 +27,7 @@ Use these files as the source of truth for Markdown content alignment:
 - Use fenced code blocks for code (triple backticks) and include a language tag when the content is code.
 - Use standard Markdown link syntax: `[link text](URL)`.
 - Use `-` for unordered lists and `1.` for ordered lists.
+- Use relative paths (`./` or `../`) for links between content articles; do not use root-relative paths such as `/library/...`.
 
 ### SHOULD
 
