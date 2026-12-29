@@ -282,6 +282,12 @@ Your PR will be reviewed by maintainers and community members. This collaborativ
 - Suggestions for improvements or clarifications
 - Questions about your recommendations and their rationale
 
+You can ask Copilot to review your tracked content changes locally or the
+content changes in a pull request. The
+[content review instructions](.github/instructions/content.instructions.md#full-content-review)
+describe the scope and dimensions. For a focused review, invoke the relevant
+`check-*` skill directly. Review findings do not automatically change files.
+
 **How to respond:**
 
 - Address feedback by making additional commits to your PR branch

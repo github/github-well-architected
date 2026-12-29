@@ -156,3 +156,8 @@ Before opening a PR, confirm:
 - [ ] Links and shortcodes render correctly after local build (`./tools/server`).
 - [ ] Run `./tools/lint` with no errors.
 - [ ] No unrelated files were modified.
+
+For a content changeset, you can also ask Copilot for a review locally or on
+the pull request. The [content review instructions](../.github/instructions/content.instructions.md#full-content-review)
+describe the review scope, dimensions, and coverage summary. A focused
+`check-*` skill can be invoked separately; review does not apply fixes.
