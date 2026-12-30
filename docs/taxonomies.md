@@ -254,4 +254,4 @@ Classifications of industries who may be at different stages of the adoption jou
 
 For more details on how Hugo taxonomies work, see the [Hugo Taxonomies documentation](https://gohugo.io/content-management/taxonomies/).
 
-For guidance on writing Content Library articles, see the [CONTRIBUTING.md](../.github/CONTRIBUTING.md) file.
+For guidance on writing Content Library articles, see the [CONTRIBUTING.md](../CONTRIBUTING.md) file.
